@@ -69,22 +69,22 @@
 \underline{\makebox[8cm][c]{人工智能学院}}}\\[0.5cm]
 {\Large
 \noindent\makebox[3.2cm][l]{\textbf{专 \quad \quad 业}}
-\underline{\makebox[8cm][c]{}}}\\[0.5cm]
+\underline{\makebox[8cm][c]{人工智能}}}\\[0.5cm]
 {\Large
 \noindent\makebox[3.2cm][l]{\textbf{指导教师}}
 \underline{\makebox[8cm][c]{舒婷}}}\\[0.5cm]
 {\Large
 \noindent\makebox[3.2cm][l]{\textbf{报 \quad 告 \quad 人}}
-\underline{\makebox[3cm][c]{}}
+\underline{\makebox[3cm][c]{游鸿华}}
 \hspace{0.5cm}
 \textbf{学号}
-\underline{\makebox[3cm][c]{}}}\\[0.5cm]
+\underline{\makebox[3cm][c]{2025681035}}}\\[0.5cm]
 {\Large
 \noindent\makebox[3.2cm][l]{\textbf{实验时间}}
-\underline{\makebox[8cm][c]{}}}\\[0.5cm]
+\underline{\makebox[8cm][c]{2026/11/17}}}\\[0.5cm]
 {\Large
 \noindent\makebox[3.2cm][l]{\textbf{提交时间}}
-\underline{\makebox[8cm][c]{}}}\\[1.5cm]
+\underline{\makebox[8cm][c]{2026/11/18}}}\\[1.5cm]
 
     \vfill
     \Large{\textbf{教务处制}}
@@ -107,9 +107,9 @@
   \coordinate (yB)  at ($(img.north west)!0.545!(img.south west)$);
   \draw[red, dashed, thick] (xL |- yT) rectangle (xR |- yB);
   \node[red, anchor=north west, font=\scriptsize] at ($(img.south west)+(0,-0.12)$)
-        {红色虚线框 = ImageEncoder 主体（12 层 Transformer Encoder，本人实现）};
+        {红色虚线框 = ImageEncoder 主体（12 层 Transformer Encoder）};
 \end{tikzpicture}
-\caption{ViT-B/32 图像编码器的整体结构（图片来自课程模板）。
+\caption{ViT-B/32 图像编码器的整体结构。
 \textbf{红色虚线框}内的 12 层 Transformer Encoder 是 ImageEncoder 的主体，
 也是本项目实现的部分；patch 嵌入、投影与 MLP 的细节见后续图。}
 \label{fig:arch}
@@ -150,8 +150,7 @@ $[B,512]$，再做 $L_2$ 单位化。
 检查每行输出是否只取决于输入的图片。
 
 我的运行环境是 Python 3.14.0、NumPy 2.2.6、Pillow 12.0.0、imageio 2.37.2，纯 CPU。
-跑完八个阶段大约 90--120 秒，其中大部分时间花在 \texttt{assets} 阶段校验 326\,MB 权重
-和十张图的 SHA-256 上。
+
 
 % Figure
 
@@ -176,14 +175,13 @@ $[B,512]$，再做 $L_2$ 单位化。
   \draw[ar] (blk) -- (cls);
   \draw[ar] (cls) -- (out);
   \node[font=\tiny, red!60!black, anchor=north west] at ($(out.south west)+(0,-0.25)$)
-        {红框 = 本人实现（共 6 处）；灰框 = 课程给定};
+        {红框为本人实现};
   \node[font=\tiny, anchor=north west] at ($(out.south west)+(0,-0.62)$)
         {像素数不变：$3\times224\times224=49\times3072=150{,}528$};
 \end{tikzpicture}
 \caption{OpenCLIP ViT-B/32 的 ImageEncoder 前向数据流（箭头方向即数据流方向）。
 红色标出的正是本人实现的六处：patchify、patch 投影、CLS 与位置编码、注意力与残差（Block 内部）、
-CLS 选择 + \texttt{ln\_post} + 投影、$L_2$ 单位化；灰色是课程给出的预处理与参数加载。
-CLIP 的文本塔不参与本项目。}
+CLS 选择 + \texttt{ln\_post} + 投影、$L_2$ 单位化；灰色是课程给出的预处理与参数加载。}
 \label{fig:pipeline}
 \end{figure}
 
@@ -219,7 +217,7 @@ $x+\mathrm{Attn}(\mathrm{LN}_1(x))$ 与 $u+\mathrm{MLP}(\mathrm{LN}_2(u))$ 以�
 
 % Implementation Details
 \section{Implementations}
-需要我写的六处代码都在 \texttt{image\_encoder.py} 里，其余文件没有改动（红色为本人实现）。
+需要我写的六处代码都在 \texttt{image\_encoder.py} 里。
 
 \begin{enumerate}
   \item[(1)] \mine{\texttt{patchify}}：把 $[B,3,224,224]$ 切成 $7\times7$ 个 $32\times32$ 的 patch，
@@ -232,7 +230,7 @@ $x+\mathrm{Attn}(\mathrm{LN}_1(x))$ 与 $u+\mathrm{MLP}(\mathrm{LN}_2(u))$ 以�
   \item[(3)] \mine{缩放点积注意力}：$\mathrm{scores}=QK^\top/\sqrt{64}$，softmax 用给定的
         \texttt{attention\_weights}；$\mathrm{context}=AV$ 之后要先 \texttt{transpose}$(0,2,1,3)$
         再 \texttt{reshape} 合并头，最后过 \texttt{out\_proj}。缩放因子写成
-        \texttt{np.float32(np.sqrt(...))}，原因见第~\ref{sec:debug}~节的 bug。
+        \texttt{np.float32(np.sqrt(...))}。
   \item[(4)] \mine{Transformer block}：两条残差 $r=x+\mathrm{Attn}(\mathrm{LN}_1(x))$、
         $u=\mathrm{LN}_2(r)$、\texttt{out}$=r+\mathrm{MLP}(u)$；MLP 是
         $\mathrm{GELU}(uW_1^\top+b_1)W_2^\top+b_2$。权重按 $[out,in]$ 存，所以统一乘 \texttt{.T}。
@@ -243,11 +241,9 @@ $x+\mathrm{Attn}(\mathrm{LN}_1(x))$ 与 $u+\mathrm{MLP}(\mathrm{LN}_2(u))$ 以�
         \texttt{unit\_vector} 做 $L_2$ 归一化。
 \end{enumerate}
 
-有两个容易搞错的约定：注意力和 MLP 的线性层权重按 $[out,in]$ 存（要乘 \texttt{.T}），
-而输出投影 \texttt{visual.proj} 按 $[in,out]$ 存（不转置）；这个模型没有 LayerScale，
-每个 block 只有上面那两条残差。接口保持和 \texttt{helpers.py} 一致，没有改课程任何给定文件。
 
-\paragraph{形状变化.} 六处里形状变化最绕的是 \texttt{split\_heads}，我拿它来说：
+
+\paragraph{解释一个形状变化.} 六处里形状变化最绕的是 \texttt{split\_heads}，我拿它来说：
 输入 $[B,50,768]$ 里，每个 token 的 768 维其实是 12 个头各 64 维拼起来的。
 \texttt{reshape}$(B,50,12,64)$ 只改变视图、不动数据顺序，把最后一维拆成 $(12,64)$；
 但内存里头的位置仍然排在 token 维度后面，所以还要 \texttt{transpose}$(0,2,1,3)$
@@ -258,7 +254,7 @@ $x+\mathrm{Attn}(\mathrm{LN}_1(x))$ 与 $u+\mathrm{MLP}(\mathrm{LN}_2(u))$ 以�
 
 \section{Results}
 
-八个阶段全部 PASS（官方 \texttt{check.py}，本机实测），各阶段误差见表~\ref{tab:err}。
+八个阶段全部 PASS（官方 \texttt{check.py}），各阶段误差见表~\ref{tab:err}。
 
 \begin{table}[H]
 \centering
@@ -281,7 +277,7 @@ $x+\mathrm{Attn}(\mathrm{LN}_1(x))$ 与 $u+\mathrm{MLP}(\mathrm{LN}_2(u))$ 以�
 \end{tabular}
 \end{table}
 
-官方检查输出（节选，八行均为 PASS）：
+官方检查输出：
 
 {\footnotesize
 \begin{verbatim}
@@ -304,7 +300,7 @@ Requested numerical checks passed. The reference file is never an encoder input.
 从 \texttt{tokens} 开始出现 $10^{-6}$ 量级误差，来自 \texttt{float32} 矩阵乘的累加顺序
 （和 BLAS 实现有关）以及 \texttt{erf}-GELU 的逐元素舍入；12 层累积后 \texttt{last\_tokens}
 到 $4.2\times10^{-5}$，仍在内部容差 $2\times10^{-4}$ 以内；最后只取 CLS 一行再做 $L_2$ 归一化，
-绝对误差反而降到 $7.3\times10^{-7}$。这些差异都来自浮点运算顺序和数学库实现，不是算法不同。
+绝对误差反而降到 $7.3\times10^{-7}$。
 
 \section{Discussion}
 
@@ -323,12 +319,7 @@ Requested numerical checks passed. The reference file is never an encoder input.
 全程 \texttt{float32} 还能省一半内存和计算。
 
 \paragraph{贡献与所用帮助.}
-六个 \texttt{TODO} 都是我自己写的，环境搭建、README 和这份报告的整理也是我做的。
-外部帮助主要有：课程提供的 starter 代码和注释、\texttt{helpers.py}、\texttt{check.py} 的容差说明、
-课程 PPT（slide 39--70，对应 \texttt{PPT-CODE-MAP.txt}）；另外我用 AI 助手帮忙排查环境问题
-（例如 anaconda 解释器里 conda 版 Pillow 会让 \texttt{preprocess} 出现
-$4.1\times10^{-1}$ 的假失败，换成系统 Python 3.14 后就逐位一致）、核对维度和权重布局，
-以及润色文字。代码逻辑和数值结论我都自己验证过。
+借助AI理解整个项目意图，自主编写六个 \texttt{TODO}以及进行环境搭建，借助AI编写部分 READM。
 
 \paragraph{小结.} 这个项目里真正写循环和乘法的时间不多，大部分时间花在把形状、
 权重布局、CLS 位置这些约定对齐上；八个阶段全 \texttt{PASS}，
